@@ -1,15 +1,14 @@
 import json
 import os
 import re
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlencode
-from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 from curl_cffi import requests
 
-TELEGRAM_TOKEN = os.environ["TELEGRAM_TOKEN"]
-TELEGRAM_CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
 CHECKIN = "2026-12-31"
 CHECKOUT = "2027-01-03"
@@ -18,7 +17,7 @@ CHILD_AGES = [16, 13]
 MIN_SCORE_BOOKING = 8.0
 MIN_SCORE_AIRBNB = 4.6
 
-MADRID_TZ = ZoneInfo("Europe/Madrid")
+MADRID_CET = timezone(timedelta(hours=1))
 START_HOUR = 8
 END_HOUR = 22
 
@@ -26,7 +25,7 @@ STATE_FILE = Path("precios.json")
 
 
 def is_within_notification_hours() -> bool:
-    now_madrid = datetime.now(MADRID_TZ)
+    now_madrid = datetime.now(MADRID_CET)
     minutes = now_madrid.hour * 60 + now_madrid.minute
     return (START_HOUR * 60) <= minutes <= (END_HOUR * 60 + 15)
 
@@ -60,7 +59,10 @@ def build_airbnb_url() -> str:
         "currency": "EUR",
         "locale": "es",
     }
-    return f"https://airbnb.es?{urlencode(params)}"
+    return (
+        "https://airbnb.es?"
+        f"{urlencode(params)}"
+    )
 
 
 def parse_price_eur(text: str) -> int | None:
@@ -171,13 +173,16 @@ def fetch_airbnb() -> dict[str, dict]:
 
 
 def send_telegram(text: str) -> None:
-    host = "api." + "telegram.org"
-    endpoint = "https://" + host + "/bot" + TELEGRAM_TOKEN.strip() + "/sendMessage"
+    if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
+        raise RuntimeError(
+            "Faltan TELEGRAM_TOKEN o TELEGRAM_CHAT_ID en Settings -> Secrets -> Actions."
+        )
+    endpoint = f"https://telegram.org{TELEGRAM_TOKEN}/sendMessage"
     for start in range(0, len(text), 3800):
         resp = requests.post(
             endpoint,
             json={
-                "chat_id": TELEGRAM_CHAT_ID.strip(),
+                "chat_id": TELEGRAM_CHAT_ID,
                 "text": text[start : start + 3800],
                 "disable_web_page_preview": True,
             },
@@ -201,8 +206,8 @@ def save_current(data: dict[str, dict]) -> None:
 
 def main() -> None:
     if not is_within_notification_hours():
-        now_txt = datetime.now(MADRID_TZ).strftime("%H:%M")
-        print(f"Fuera de horario de avisos ({now_txt} Europe/Madrid). Se omite.")
+        now_txt = datetime.now(MADRID_CET).strftime("%H:%M")
+        print(f"Fuera de horario de avisos ({now_txt} CET). Se omite.")
         return
 
     is_first_run = not STATE_FILE.exists()
