@@ -28,7 +28,7 @@ STATE_FILE = Path("precios.json")
 def is_within_notification_hours() -> bool:
     now_madrid = datetime.now(MADRID_TZ)
     minutes = now_madrid.hour * 60 + now_madrid.minute
-    return (START_HOUR * 60) <= minutes <= (END_HOUR * 60)
+    return (START_HOUR * 60) <= minutes <= (END_HOUR * 60 + 15)
 
 
 def build_booking_url() -> str:
