@@ -162,12 +162,13 @@ def fetch_airbnb() -> dict[str, dict]:
 
 
 def send_telegram(text: str) -> None:
-    endpoint = f"https://telegram.org{TELEGRAM_TOKEN}/sendMessage"
+    host = "api." + "telegram.org"
+    endpoint = "https://" + host + "/bot" + TELEGRAM_TOKEN.strip() + "/sendMessage"
     for start in range(0, len(text), 3800):
         resp = requests.post(
             endpoint,
             json={
-                "chat_id": TELEGRAM_CHAT_ID,
+                "chat_id": TELEGRAM_CHAT_ID.strip(),
                 "text": text[start : start + 3800],
                 "disable_web_page_preview": True,
             },
