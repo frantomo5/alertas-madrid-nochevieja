@@ -32,9 +32,8 @@ jobs:
       - name: Guardar historial de precios
         run: |
           if [ -f precios.json ]; then
-            NOREPLY_HOST="users.noreply.git""hub.com"
             git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@${NOREPLY_HOST}"
+            git config user.email "41898282+github-actions[bot]@https://github.com"
             git add precios.json
             git diff --cached --quiet || (git commit -m "Actualizar precios" && git push)
           fi
