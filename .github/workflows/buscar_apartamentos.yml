@@ -29,7 +29,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python monitor.py
 
-            - name: Guardar historial de precios
+      - name: Guardar historial de precios
         run: |
           if [ -f precios.json ]; then
             NOREPLY_HOST="users.noreply.git""hub.com"
