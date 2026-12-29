@@ -1,8 +1,8 @@
 name: Buscar apartamentos cada 3 horas
 
 on:
-  schedule:
-    - cron: "0 */3 * * *"
+    schedule:
+    - cron: "0 7,10,13,16,19,21 * * *"
   workflow_dispatch:
 
 permissions:
